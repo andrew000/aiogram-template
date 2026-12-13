@@ -17,6 +17,8 @@ host-bot-guard := if dev-mode == "true" { "" } else { error("DEV=False in .env: 
 # bot is (re)created. A failed migration stops the recipe before the bot is touched: `up`
 # replaces the bot container before it waits for its `migrations` dependency, so the
 # `depends_on` in docker-compose.yml alone would leave no bot running.
+# `run --rm` removes the migrations container; `--no-deps` keeps `up` from running them again
+# (and leaving an exited container): the databases are already up, started by `run`.
 [windows]
 up:
     {{ docker-bot-guard }}
@@ -34,6 +36,7 @@ up:
       up \
       -d \
       --build \
+      --no-deps \
       --timeout 60 \
       bot
 
@@ -62,6 +65,7 @@ up:
       --file docker-compose.yml \
       up \
       -d \
+      --no-deps \
       --timeout 60 \
       bot
 
