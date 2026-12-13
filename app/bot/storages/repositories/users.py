@@ -1,24 +1,21 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, cast
+from typing import cast
+lazy from collections.abc import Awaitable, Callable, Iterable
 
 from aiogram.enums import ChatType
 from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.sql.operators import eq, ne
+lazy from aiogram.types import Chat, User
+lazy from redis.asyncio import Redis
+lazy from sqlalchemy.ext.asyncio import AsyncSession
 
 from storages.psql.user import UserModel, UserSettingsModel
 from storages.redis.user import UserRD, UserSettingsRD
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Iterable
-
-    from aiogram.types import Chat, User
-    from redis.asyncio import Redis
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    type AfterCommit = Callable[[Callable[[], Awaitable[object]]], None]
+type AfterCommit = Callable[[Callable[[], Awaitable[object]]], None]
 
 
 class UserCache:

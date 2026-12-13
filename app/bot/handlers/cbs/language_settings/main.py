@@ -1,21 +1,16 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from aiogram import Router
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+lazy from aiogram.types import CallbackQuery
+lazy from redis.asyncio import Redis
 
 from filters.cb_click_by_user import CallbackClickedByRedisUser, MsgOwner
 from handlers.cbs.language_settings.keyboards import select_language_keyboard
 from handlers.cbs.start import GOTOStartCB
 from utils.callback_datas import LanguageWindowCB, SelectLanguageCB
-
-if TYPE_CHECKING:
-    from aiogram.types import CallbackQuery
-    from redis.asyncio import Redis
-
-    from storages.uow import UnitOfWorkFactory
-    from stub import I18nContext
+lazy from storages.uow import UnitOfWorkFactory
+lazy from stub import I18nContext
 
 router = Router()
 

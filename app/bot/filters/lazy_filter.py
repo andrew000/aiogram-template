@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from aiogram.filters import Filter
-
-if TYPE_CHECKING:
-    from aiogram.types import Message
-    from aiogram_i18n import I18nContext
+lazy from aiogram.types import Message
+lazy from aiogram_i18n import I18nContext
 
 
 class LazyFilter(Filter):

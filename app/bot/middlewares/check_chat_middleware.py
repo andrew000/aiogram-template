@@ -1,21 +1,17 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
+lazy from collections.abc import Awaitable, Callable
 
 from aiogram import BaseMiddleware
 from aiogram.enums import ChatType
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramMigrateToChat
+lazy from aiogram.types import Chat, TelegramObject, Update
 
 from storages.repositories.chats import ChatCache
-
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from aiogram.types import Chat, TelegramObject, Update
-
-    from storages.redis.chat import ChatRD, ChatSettingsRD
-    from storages.uow import UnitOfWorkFactory
-    from utils.dispatcher_workflow_data import DispatcherWorkflowData
+lazy from storages.redis.chat import ChatRD, ChatSettingsRD
+lazy from storages.uow import UnitOfWorkFactory
+lazy from utils.dispatcher_workflow_data import DispatcherWorkflowData
 
 ALLOWED_CHAT_TYPES: frozenset[ChatType] = frozenset(
     (ChatType.GROUP, ChatType.SUPERGROUP),

@@ -1,19 +1,16 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING, Final, Self, cast
+from typing import Final, Self, cast
+lazy from collections.abc import Iterable
 
 import msgspec
+lazy from redis.asyncio import Redis
+lazy from redis.typing import ExpiryT
 
 from storages.psql.user.user_settings_model import Gender
 from storages.redis.utils.alchemy_struct import AlchemyStruct
 from storages.redis.utils.scan_delete import delete_by_pattern
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from redis.asyncio import Redis
-    from redis.typing import ExpiryT
 
 ENCODER: Final[msgspec.msgpack.Encoder] = msgspec.msgpack.Encoder()
 

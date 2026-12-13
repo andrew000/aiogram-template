@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 from secrets import randbelow
-from typing import TYPE_CHECKING
 
 from aiogram import Bot, F, Router
 from aiogram.enums import ChatType
@@ -16,14 +15,11 @@ from aiogram.filters import (
     RESTRICTED,
     ChatMemberUpdatedFilter,
 )
+lazy from aiogram.types import ChatMemberUpdated
+lazy from redis.asyncio.client import Redis
 
 from storages.redis.chat_member import RDChatBotModel
-
-if TYPE_CHECKING:
-    from aiogram.types import ChatMemberUpdated
-    from redis.asyncio.client import Redis
-
-    from stub import I18nContext
+lazy from stub import I18nContext
 
 logger = logging.getLogger(__name__)
 router = Router()

@@ -1,19 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from aiogram import Router
 from aiogram.filters import Command, or_f
+lazy from aiogram.types import Message
+lazy from redis.asyncio import Redis
 
 from filters.cb_click_by_user import MsgOwner
 from filters.lazy_filter import LF
 from handlers.cbs.language_settings.keyboards import select_language_keyboard
-
-if TYPE_CHECKING:
-    from aiogram.types import Message
-    from redis.asyncio import Redis
-
-    from stub import I18nContext
+lazy from stub import I18nContext
 
 router = Router()
 

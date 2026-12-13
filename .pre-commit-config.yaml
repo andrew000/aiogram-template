@@ -26,14 +26,7 @@ repos:
     rev: v0.17.7
     hooks:
       - id: ruff-check
-        files: "app"
+        files: "^(app|tests)/"
 
       - id: ruff-format
-        files: "app"
-
-  - repo: https://github.com/pycqa/isort
-    rev: 9.0.2
-    hooks:
-      - id: isort
-        name: isort (python)
-        files: "app"
+        files: "^(app|tests)/"

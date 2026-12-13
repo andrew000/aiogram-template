@@ -1,16 +1,14 @@
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
+lazy from collections.abc import Awaitable, Callable
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
+lazy from aiogram.types import Chat, User
+lazy from redis.asyncio import Redis
+lazy from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-    from aiogram.types import Chat, User
-    from redis.asyncio import Redis
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
-
-    from settings import Settings
-    from storages.redis.chat import ChatRD, ChatSettingsRD
-    from storages.redis.user import UserRD, UserSettingsRD
-    from storages.uow import UnitOfWorkFactory
+lazy from settings import Settings
+lazy from storages.redis.chat import ChatRD, ChatSettingsRD
+lazy from storages.redis.user import UserRD, UserSettingsRD
+lazy from storages.uow import UnitOfWorkFactory
 
 
 class DispatcherWorkflowData(TypedDict, total=False):

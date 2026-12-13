@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
 from aiogram import Router
 from aiogram.filters import RESTRICTED, ChatMemberUpdatedFilter
+lazy from aiogram.types import ChatMemberUpdated
+lazy from redis.asyncio.client import Redis
 
 from storages.redis.chat_member import RDChatMemberModel
-
-if TYPE_CHECKING:
-    from aiogram.types import ChatMemberUpdated
-    from redis.asyncio.client import Redis
 
 logger = logging.getLogger(__name__)
 router = Router()

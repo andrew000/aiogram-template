@@ -41,6 +41,13 @@ class I18nStub:
         def windows(**kwargs: Any) -> Literal["❌ Close"]: ...
 
     close = __Close
+    class __Command:
+        @staticmethod
+        def language(**kwargs: Any) -> Literal["Change language"]: ...
+        @staticmethod
+        def start(**kwargs: Any) -> Literal["Start the bot"]: ...
+
+    command = __Command
     class __Message:
         @staticmethod
         def deprecated(**kwargs: Any) -> Literal["🗑 Message deprecated."]: ...

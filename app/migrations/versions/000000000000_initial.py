@@ -7,7 +7,7 @@ Create Date: 2025-12-17 07:04:37.740419+00:00
 
 """
 
-from collections.abc import Sequence
+lazy from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op

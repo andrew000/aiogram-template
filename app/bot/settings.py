@@ -1,6 +1,6 @@
 import urllib.parse
 
-from pydantic import SecretStr
+from pydantic import SecretStr  # ruff: ignore[typing-only-third-party-import]
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis
 from sqlalchemy import URL

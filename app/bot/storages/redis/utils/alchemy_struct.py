@@ -1,11 +1,7 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import msgspec
-
-if TYPE_CHECKING:
-    from sqlalchemy.orm import DeclarativeBase
+lazy from sqlalchemy.orm import DeclarativeBase
 
 
 class AlchemyStruct[T]:

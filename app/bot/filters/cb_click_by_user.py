@@ -1,20 +1,17 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING, Self, cast
+from typing import Self, cast
+lazy from collections.abc import Sequence
 
 import msgspec
 from aiogram.filters import Filter
+lazy from aiogram.types import CallbackQuery
+lazy from redis.asyncio import Redis
+lazy from redis.typing import ExpiryT
 
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from aiogram.types import CallbackQuery
-    from redis.asyncio import Redis
-    from redis.typing import ExpiryT
-
-    from stub import I18nContext
-    from utils.callback_datas import OwnerCallbackData
+lazy from stub import I18nContext
+lazy from utils.callback_datas import OwnerCallbackData
 
 
 class CallbackClickedByTargetUser(Filter):

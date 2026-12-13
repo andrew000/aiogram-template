@@ -2,12 +2,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import TYPE_CHECKING
 
 from aiogram import Bot, Router
-
-if TYPE_CHECKING:
-    from aiogram.types import ChatMemberUpdated
+lazy from aiogram.types import ChatMemberUpdated
 
 logger = logging.getLogger(__name__)
 router = Router()

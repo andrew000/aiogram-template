@@ -13,6 +13,7 @@ migrations = { workspace = true }
 
 [tool.uv]
 package = false
+default-groups = "all"
 
 [tool.uv.workspace]
 members = ["app/*"]
@@ -21,45 +22,32 @@ members = ["app/*"]
 requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
 
-[project.optional-dependencies]
+[dependency-groups]
 dev = [
     "ftl-extract==0.13.2",
     "pre-commit==4.7.0",
 ]
 lint = [
-    "isort==9.0.2",
     "mypy==2.4.1",
-    "ruff==0.17.7",  # the same version as `rev` in .pre-commit-config.yaml,
+    "ruff==0.17.7",  # the same version as `rev` in .pre-commit-config.yaml
     "types-pytz==2026.6.0.20261206",
 ]
-
-[tool.isort]
-py_version = 315
-src_paths = ["app"]
-line_length = 100
-multi_line_output = 3
-force_grid_wrap = 0
-include_trailing_comma = true
-split_on_trailing_comma = false
-single_line_exclusions = ["."]
-sections = ["FUTURE", "STDLIB", "THIRDPARTY", "FIRSTPARTY", "LOCALFOLDER"]
-skip_gitignore = true
-extend_skip = ["__pycache__"]
-extend_skip_glob = ["app/bot/locales/*"]
-known_first_party = [
-    "errors",
-    "filters",
-    "handlers",
-    "middlewares",
-    "settings",
-    "storages",
-    "stub",
-    "utils"
+test = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
 ]
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["app/bot", "."]
+testpaths = ["tests"]
+markers = ["integration: requires PostgreSQL and Redis of the dev stack"]
+
 [tool.ruff]
-src = ["app"]
+src = ["app/bot", "app/migrations"]
 line-length = 100
+show-fixes = true
 exclude = [
     ".git",
     ".mypy_cache",
@@ -70,38 +58,82 @@ exclude = [
     ".venv",
 ]
 
+[tool.ruff.analyze]
+preview = true
+
 [tool.ruff.lint]
 select = ["ALL"]
+preview = true
 ignore = [
-    "A003",
-    "ANN002", "ANN003", "ANN204", "ANN401",
-    "C901",
-    "COM812",
-    "CPY001",
-    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107", "D203", "D205", "D212",
-    "DOC201", "DOC501",
-    "ERA001",
-    "FA100", "FA102",
-    "FBT001", "FBT002",
-    "FIX002",
-    "I001",
-    "LOG004",
-    "PLC2801",
-    "PLR0911", "PLR0912", "PLR0913", "PLR0914", "PLR0915", "PLR0917", "PLR1702", "PLR5501", "PLR6301",
-    "PLW0120",
-    "RUF001", "RUF029", "RUF067",
-    "TC002", "TC003", "TC006",
-    "TD002", "TD003"
+    "ambiguous-unicode-character-string",
+    "any-type",
+    "blocking-path-method-in-async-function",
+    "boolean-default-value-positional-argument",
+    "boolean-type-hint-positional-argument",
+    "builtin-attribute-shadowing",
+    "collapsible-else-if",
+    "commented-out-code",
+    "complex-structure",
+    "docstring-missing-exception",
+    "docstring-missing-returns",
+    "future-required-type-annotation",
+    "future-rewritable-type-annotation",
+    "hardcoded-bind-all-interfaces",
+    "import-private-name",
+    "incorrect-blank-line-before-class",
+    "line-contains-todo",
+    "log-exception-outside-except-handler",
+    "missing-blank-line-after-summary",
+    "missing-copyright-notice",
+    "missing-todo-author",
+    "missing-todo-link",
+    "missing-trailing-comma",
+    "missing-type-args",
+    "missing-type-kwargs",
+    "multi-line-summary-first-line",
+    "no-self-use",
+    "non-empty-init-module",
+    "private-member-access",
+    "redundant-literal-union",
+    "runtime-cast-value",
+    "too-many-arguments",
+    "too-many-boolean-expressions",
+    "too-many-branches",
+    "too-many-locals",
+    "too-many-nested-blocks",
+    "too-many-positional-arguments",
+    "too-many-return-statements",
+    "too-many-statements",
+    "too-many-statements-in-try-clause",
+    "undocumented-magic-method",
+    "undocumented-public-class",
+    "undocumented-public-function",
+    "undocumented-public-init",
+    "undocumented-public-method",
+    "undocumented-public-module",
+    "undocumented-public-nested-class",
+    "undocumented-public-package",
+    "unnecessary-dunder-call",
+    "unused-async",
+    "useless-else-on-loop",
 ]
 
 [tool.ruff.lint.extend-per-file-ignores]
-"stub.pyi" = ["A002", "E501"]
+"stub.pyi" = ["builtin-argument-shadowing", "line-too-long"]
+"**/storages/{psql,redis}/**" = ["typing-only-third-party-import", "typing-only-standard-library-import"]
+"tests/**" = ["assert"]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
 
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
+preview = true
+docstring-code-format = true
+docstring-code-line-length = "dynamic"
 
 [tool.mypy]
 python_version = "3.15"

@@ -4,7 +4,7 @@ import asyncio
 import logging
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import cast
 
 import msgspec
 from aiogram import Bot, Dispatcher
@@ -14,30 +14,29 @@ from aiogram.client.telegram import PRODUCTION, TEST
 from aiogram.fsm.storage.base import DefaultKeyBuilder
 from aiogram.fsm.storage.memory import SimpleEventIsolation
 from aiogram.fsm.storage.redis import RedisStorage
-from aiogram.webhook.aiohttp_server import (
-    SimpleRequestHandler,
-    ip_filter_middleware,
-    setup_application,
-)
+from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 from aiogram.webhook.security import DEFAULT_TELEGRAM_NETWORKS, IPFilter
 from aiogram_i18n import I18nMiddleware
 from aiogram_i18n.cores import FluentRuntimeCore
 from aiohttp import web
 from aiohttp.typedefs import Middleware
+lazy from redis.asyncio import Redis
 
 import errors
 import handlers
+from middlewares.check_ban_middleware import CheckBanMiddleware
 from middlewares.check_chat_middleware import CheckChatMiddleware
 from middlewares.check_user_middleware import CheckUserMiddleware
+from middlewares.inaccessible_message_middleware import InaccessibleMessageMiddleware
+from middlewares.plain_answer_middleware import PlainAnswerMiddleware
 from middlewares.throttling_middleware import ThrottlingMiddleware
 from settings import Settings
 from storages.psql.base import close_db_pool, create_db_pool
 from storages.uow import UnitOfWorkFactory
+from utils.command_hints import set_my_commands
 from utils.dispatcher_workflow_data import DispatcherWorkflowData
 from utils.fsm_manager import FSMManager
-
-if TYPE_CHECKING:
-    from redis.asyncio import Redis
+from utils.ip_filter import ip_filter_middleware
 
 logging.basicConfig(level=logging.INFO)
 
@@ -64,8 +63,13 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
     dispatcher.message.middleware(ThrottlingMiddleware(redis))
     dispatcher.callback_query.middleware(ThrottlingMiddleware(redis))
 
+    dispatcher.message.middleware(CheckBanMiddleware())
+    dispatcher.callback_query.middleware(CheckBanMiddleware())
+
     dispatcher.update.outer_middleware(CheckChatMiddleware())
     dispatcher.update.outer_middleware(CheckUserMiddleware())
+    # Outer: filters run before inner middlewares. Runs after the update-level i18n middleware
+    dispatcher.callback_query.outer_middleware(InaccessibleMessageMiddleware())
 
     i18n_middleware = I18nMiddleware(
         core=FluentRuntimeCore(path=Path(__file__).parent / "locales" / "{locale}"),
@@ -73,6 +77,8 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
     )
     i18n_middleware.setup(dispatcher=dispatcher)
     await i18n_middleware.core.startup()
+
+    await set_my_commands(bot=bot, i18n_middleware=i18n_middleware)
 
     logger.info("Bot started")
 
@@ -95,6 +101,7 @@ async def main() -> None:
         session=AiohttpSession(api=api),
         default=DefaultBotProperties(parse_mode="HTML"),
     )
+    bot.session.middleware(PlainAnswerMiddleware())
 
     storage = RedisStorage(
         redis=await settings.redis_dsn(),
@@ -128,7 +135,7 @@ async def main() -> None:
         ).register(app, "/webhook")
         setup_application(app, dp, bot=bot)
 
-        await web._run_app(app, host="0.0.0.0", port=8080)  # ruff: ignore[hardcoded-bind-all-interfaces, private-member-access]
+        await web._run_app(app, host="0.0.0.0", port=8080)
 
     else:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())

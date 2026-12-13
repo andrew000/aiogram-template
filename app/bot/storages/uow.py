@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Self
+from typing import Self
+lazy from collections.abc import Awaitable, Callable
+lazy from types import TracebackType
+
+lazy from redis.asyncio import Redis
+lazy from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from storages.repositories.chats import ChatCache, ChatRepository
 from storages.repositories.users import UserCache, UserRepository
-
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-    from types import TracebackType
-
-    from redis.asyncio import Redis
-    from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 type AfterCommitHook = Callable[[], Awaitable[object]]
 

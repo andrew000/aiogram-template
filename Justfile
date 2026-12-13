@@ -4,8 +4,20 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 app-dir := "app"
 bot-dir := "bot"
 
+# Deploy order: `migrations` runs `alembic upgrade head` once the database is healthy, then the
+# bot is (re)created. A failed migration stops the recipe before the bot is touched: `up`
+# replaces the bot container before it waits for its `migrations` dependency, so the
+# `depends_on` in docker-compose.yml alone would leave no bot running.
 [windows]
 up:
+    docker compose \
+      --env-file .env \
+      --file docker-compose.yml \
+      run \
+      --rm \
+      --build \
+      migrations
+
     docker compose \
       --env-file .env \
       --file docker-compose.yml \
@@ -15,6 +27,7 @@ up:
       --timeout 60 \
       bot
 
+# Migrations run before the bot: see the comment above the Windows `up`.
 [unix]
 up:
     docker compose \
@@ -24,7 +37,14 @@ up:
       --build-arg USER_ID=$(id -u) \
       --build-arg GROUP_ID=$(id -g) \
       --build-arg USER_NAME=$(whoami) \
-      bot
+      bot migrations
+
+    docker compose \
+      --env-file .env \
+      --file docker-compose.yml \
+      run \
+      --rm \
+      migrations
 
     docker compose \
       --env-file .env \
@@ -101,24 +121,20 @@ stub:
     uv run ftl stub
     uv run ruff check {{ app-dir }}/{{ bot-dir }}/stub.pyi --fix --unsafe-fixes
     uv run ruff format {{ app-dir }}/{{ bot-dir }}/stub.pyi
-    uv run isort {{ app-dir }}/{{ bot-dir }}/stub.pyi
 
 ftl-check:
     uv run ftl check
 
 lint:
     echo "Running ruff..."
-    uv run ruff check {{ app-dir }} --show-fixes --preview
+    uv run ruff check {{ app-dir }} tests
 
 format:
     echo "Running ruff check with --fix..."
-    uv run ruff check {{ app-dir }} --fix --unsafe-fixes
+    uv run ruff check {{ app-dir }} tests --fix --unsafe-fixes
 
     echo "Running ruff..."
-    uv run ruff format {{ app-dir }}
-
-    echo "Running isort..."
-    uv run isort {{ app-dir }}
+    uv run ruff format {{ app-dir }} tests
 
 mypy:
     echo "Running MyPy..."
@@ -133,7 +149,21 @@ outdated:
 
 sync:
     uv lock --upgrade
-    uv sync --all-extras
+    uv sync
+
+# Unit tests only: PostgreSQL/Redis integration tests are skipped
+test *args:
+    uv run pytest {{ args }}
+
+# All tests on the dev stack (`.env`, database and redis are brought up first)
+[unix]
+test-integration *args: up-db
+    RUN_INTEGRATION=1 uv run --env-file .env pytest {{ args }}
+
+# All tests on the dev stack (`.env`, database and redis are brought up first)
+[windows]
+test-integration *args: up-db
+    $env:RUN_INTEGRATION = '1'; uv run --env-file .env pytest {{ args }}
 
 create-revision message: build
     docker compose \

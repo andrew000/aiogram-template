@@ -1,19 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Final, cast
+from typing import TYPE_CHECKING, Any, cast
+lazy from collections.abc import Awaitable, Callable
 
 from aiogram import BaseMiddleware
 from aiogram.types import Chat, Message, TelegramObject, Update, User
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from storages.redis.user import UserRD, UserSettingsRD
-    from storages.uow import UnitOfWorkFactory
-    from utils.dispatcher_workflow_data import DispatcherWorkflowData
-
-# 777000 is Telegram's user id of service messages
-TG_SERVICE_USER_ID: Final[int] = 777000
+from utils.telegram_service_ids import CHANNEL_POST_USER_ID
+lazy from storages.redis.user import UserRD, UserSettingsRD
+lazy from storages.uow import UnitOfWorkFactory
+lazy from utils.dispatcher_workflow_data import DispatcherWorkflowData
 
 
 async def _get_user_model(
@@ -24,7 +20,7 @@ async def _get_user_model(
 
 
 def _is_real_user(user: User) -> bool:
-    return user.is_bot is False and user.id != TG_SERVICE_USER_ID
+    return user.is_bot is False and user.id != CHANNEL_POST_USER_ID
 
 
 class CheckUserMiddleware(BaseMiddleware):

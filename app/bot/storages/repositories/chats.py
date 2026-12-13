@@ -1,24 +1,21 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, TypedDict, Unpack, cast
+from typing import TypedDict, Unpack, cast
+lazy from collections.abc import Awaitable, Callable
 
 from aiogram.enums import ChatType
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.sql.operators import eq, ne
+lazy from aiogram.types import Chat
+lazy from redis.asyncio import Redis
+lazy from sqlalchemy.ext.asyncio import AsyncSession
 
 from storages.psql.chat import ChatModel, ChatSettingsModel
 from storages.redis.chat import ChatRD, ChatSettingsRD
 
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from aiogram.types import Chat
-    from redis.asyncio import Redis
-    from sqlalchemy.ext.asyncio import AsyncSession
-
-    type AfterCommit = Callable[[Callable[[], Awaitable[object]]], None]
+type AfterCommit = Callable[[Callable[[], Awaitable[object]]], None]
 
 
 class ChatSettingsUpdate(TypedDict, total=False):

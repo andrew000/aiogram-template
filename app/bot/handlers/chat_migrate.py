@@ -1,14 +1,12 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final, cast
+from typing import Final, cast
 
 from aiogram import F, Router
 from sqlalchemy.exc import IntegrityError
+lazy from aiogram.types import Message
 
-if TYPE_CHECKING:
-    from aiogram.types import Message
-
-    from storages.uow import UnitOfWorkFactory
+lazy from storages.uow import UnitOfWorkFactory
 
 router = Router()
 

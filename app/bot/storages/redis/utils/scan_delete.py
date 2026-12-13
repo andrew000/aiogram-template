@@ -1,9 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from redis.asyncio import Redis
+lazy from redis.asyncio import Redis
 
 SCAN_COUNT = 1000
 

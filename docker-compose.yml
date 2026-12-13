@@ -12,16 +12,22 @@ services:
     stop_signal: SIGINT
 
     depends_on:
-      - database
-      - redis
-    #  - caddy  # Uncomment if you want to use Caddy as a reverse proxy
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
+    #  caddy:  # Uncomment if you want to use Caddy as a reverse proxy
+    #    condition: service_started
 
     restart: always
 
     entrypoint: [ ".venv/bin/python", "main.py" ]
 
   migrations:
-    # Do not run this container directly. Use `make` to run migrations.
+    # One-shot: `alembic upgrade head`, then exits. `just up` runs it before the bot;
+    # `just *-revision` override the command.
     build:
       context: app/migrations
       dockerfile: Dockerfile
@@ -39,9 +45,12 @@ services:
       - ./app/bot/storages/psql:/app/storages/psql:ro
 
     depends_on:
-      - database
+      database:
+        condition: service_healthy
 
-    restart: always
+    restart: "no"
+
+    command: [ ".venv/bin/alembic", "--config", "alembic.ini", "upgrade", "head" ]
 
   database:
     image: postgres:19.0
@@ -64,10 +73,23 @@ services:
       - ./psql/data/19:/var/lib/postgresql/19/docker
       - ./psql/db-init-scripts:/docker-entrypoint-initdb.d:ro
 
+    healthcheck:
+      test: [
+        "CMD-SHELL",
+        'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -h 127.0.0.1'
+      ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
     restart: always
 
   redis:
     image: redis:8.12.2
+
+    environment:
+      REDIS_PASSWORD: $REDIS_PASSWORD
 
     command:
       - --port 6379
@@ -90,6 +112,13 @@ services:
 
     volumes:
       - ./redis/data:/data
+
+    healthcheck:
+      test: [ "CMD-SHELL", 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping' ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
     restart: always
 

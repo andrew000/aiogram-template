@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
 from aiogram import F, Router
 from aiogram.enums import ChatType
 from aiogram.filters import KICKED, MEMBER, ChatMemberUpdatedFilter
+lazy from aiogram.types import ChatMemberUpdated
 
-if TYPE_CHECKING:
-    from aiogram.types import ChatMemberUpdated
-
-    from storages.uow import UnitOfWorkFactory
+lazy from storages.uow import UnitOfWorkFactory
 
 router = Router()
 logger = logging.getLogger(__name__)

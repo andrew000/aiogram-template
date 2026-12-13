@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from contextlib import suppress
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any, Final, TypeVar, cast
+from typing import Any, Final, TypeVar, cast
+lazy from collections.abc import Awaitable, Callable
 
 from aiogram import BaseMiddleware
 from aiogram.dispatcher.flags import get_flag
@@ -14,14 +15,10 @@ from aiogram.types import (
     TelegramObject,
     User,
 )
+lazy from redis.asyncio.client import Redis
+lazy from redis.typing import ExpiryT
 
-from errors.errors import MessageToReactNotFoundError
-
-if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable
-
-    from redis.asyncio.client import Redis
-    from redis.typing import ExpiryT
+from errors.errors_classification import MessageToReactNotFoundError
 
 DEFAULT_RATE_LIMIT: Final[int] = 1000  # milliseconds cooldown
 KeyValueT = TypeVar("KeyValueT", bound=int | str)

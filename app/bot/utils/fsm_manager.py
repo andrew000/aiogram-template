@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from aiogram_i18n.managers.base import BaseManager
+lazy from aiogram.types import User
+lazy from redis.asyncio import Redis
 
 from storages.redis.user.user_settings_model import UserSettingsRD
-
-if TYPE_CHECKING:
-    from aiogram.types import User
-    from redis.asyncio import Redis
 
 
 class FSMManager(BaseManager):

@@ -3,7 +3,7 @@ from logging.config import fileConfig
 
 import alembic_postgresql_enum
 from alembic import context
-from sqlalchemy.engine import Connection
+lazy from sqlalchemy.engine import Connection
 
 from settings import Settings
 from storages.psql.base import Base, create_db_pool

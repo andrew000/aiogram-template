@@ -1,20 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from aiogram import Bot, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import JOIN_TRANSITION, MEMBER, ChatMemberUpdatedFilter
+lazy from aiogram.types import ChatMemberUpdated
+lazy from redis.asyncio.client import Redis
 
-from errors.errors import TopicClosedError, resolve_exception
+from errors.errors_classification import TopicClosedError, resolve_exception
 from storages.redis.chat_member import RDChatMemberModel
-
-if TYPE_CHECKING:
-    from aiogram.types import ChatMemberUpdated
-    from redis.asyncio.client import Redis
-
-    from storages.redis.chat import ChatSettingsRD
-    from stub import I18nContext
+lazy from storages.redis.chat import ChatSettingsRD
+lazy from stub import I18nContext
 
 router = Router()
 

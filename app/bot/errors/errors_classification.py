@@ -137,8 +137,47 @@ class ChannelPrivateError(TelegramBadRequest):
     message = "Bad Request: CHANNEL_PRIVATE"
 
 
+# aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: query is too old and
+# response timeout expired or query ID is invalid
+class QueryTooOldOrInvalidError(TelegramBadRequest):
+    message = "Bad Request: query is too old and response timeout expired or query ID is invalid"
+
+
+# aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: HIDE_REQUESTER_MISSING
+class HideRequesterMissingError(TelegramBadRequest):
+    message = "Bad Request: HIDE_REQUESTER_MISSING"
+
+
+# aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request:
+# USER_ALREADY_PARTICIPANT
+class UserAlreadyParticipantError(TelegramBadRequest):
+    """The user is already in the chat: the join request was approved by somebody else."""
+
+    message = "Bad Request: USER_ALREADY_PARTICIPANT"
+
+
+# aiogram.exceptions.TelegramBadRequest: Telegram server says - Bad Request: CHARGE_ALREADY_REFUNDED
+class ChargeAlreadyRefundedError(TelegramBadRequest):
+    """`refundStarPayment` of a charge whose Stars are already back: proof of the refund."""
+
+    message = "Bad Request: CHARGE_ALREADY_REFUNDED"
+
+
+# aiogram.exceptions.TelegramForbiddenError: Telegram server says - Forbidden: user is deactivated
+class UserIsDeactivatedError(TelegramForbiddenError):
+    """The target account is deleted: nothing can be done for it any more."""
+
+    message = "Forbidden: user is deactivated"
+
+
 def resolve_exception(exception: TelegramAPIError) -> TelegramAPIError:
     match exception.message:
+        case UserAlreadyParticipantError.message as message:
+            return UserAlreadyParticipantError(method=exception.method, message=message)
+
+        case UserIsDeactivatedError.message as message:
+            return UserIsDeactivatedError(method=exception.method, message=message)
+
         case UserIsAnAdministratorError.message as message:
             return UserIsAnAdministratorError(method=exception.method, message=message)
 
@@ -220,6 +259,12 @@ def resolve_exception(exception: TelegramAPIError) -> TelegramAPIError:
 
         case ChannelPrivateError.message as message:
             return ChannelPrivateError(method=exception.method, message=message)
+
+        case QueryTooOldOrInvalidError.message as message:
+            return QueryTooOldOrInvalidError(method=exception.method, message=message)
+
+        case ChargeAlreadyRefundedError.message as message:
+            return ChargeAlreadyRefundedError(method=exception.method, message=message)
 
         case _:
             return exception

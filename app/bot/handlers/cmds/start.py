@@ -1,20 +1,16 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
 
 from aiogram import Router
 from aiogram.filters import CommandObject, CommandStart
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
+lazy from redis.asyncio import Redis
 
 from filters.cb_click_by_user import MsgOwner
 from handlers.cbs.universal_close import UniversalWindowCloseCB
 from utils.callback_datas import LanguageWindowCB
-
-if TYPE_CHECKING:
-    from redis.asyncio import Redis
-
-    from stub import I18nContext
+lazy from stub import I18nContext
 
 router = Router()
 logger = logging.getLogger(__name__)
