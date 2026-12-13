@@ -1,17 +1,22 @@
+from __future__ import annotations
+
 from datetime import datetime, timedelta
-from typing import Final, Self, cast
+from typing import TYPE_CHECKING, Final, Self, cast
 
 import msgspec
 from aiogram.enums import ChatType
-from redis.asyncio import Redis
-from redis.typing import ExpiryT
 
-from storages.psql.utils.alchemy_struct import AlchemyStruct
+from storages.redis.utils.alchemy_struct import AlchemyStruct
+from storages.redis.utils.scan_delete import delete_by_pattern
+
+if TYPE_CHECKING:
+    from redis.asyncio import Redis
+    from redis.typing import ExpiryT
 
 ENCODER: Final[msgspec.msgpack.Encoder] = msgspec.msgpack.Encoder()
 
 
-class ChatModelRD(msgspec.Struct, AlchemyStruct["ChatModelRD"], kw_only=True, array_like=True):
+class ChatRD(msgspec.Struct, AlchemyStruct["ChatRD"], kw_only=True, array_like=True):
     id: int
     chat_type: ChatType
     title: str | None = msgspec.field(default=None)
@@ -19,6 +24,7 @@ class ChatModelRD(msgspec.Struct, AlchemyStruct["ChatModelRD"], kw_only=True, ar
     registration_datetime: datetime
     migrate_from_chat_id: int | None = msgspec.field(default=None)
     migrate_datetime: datetime | None = msgspec.field(default=None)
+    # Keep new optional fields at the end: this struct is encoded as an array in Redis
 
     @classmethod
     def key(cls, chat_id: int | str) -> str:
@@ -31,8 +37,8 @@ class ChatModelRD(msgspec.Struct, AlchemyStruct["ChatModelRD"], kw_only=True, ar
             return msgspec.msgpack.decode(cast(bytes, data), type=cls)
         return None
 
-    async def save(self, redis: Redis, ttl: ExpiryT = timedelta(days=1)) -> int:
-        return await redis.setex(self.key(self.id), ttl, ENCODER.encode(self))
+    async def save(self, redis: Redis, ttl: ExpiryT = timedelta(days=1)) -> bool:
+        return bool(await redis.set(self.key(self.id), ENCODER.encode(self), ex=ttl))
 
     @classmethod
     async def delete(cls, redis: Redis, chat_id: int | str) -> int:
@@ -40,5 +46,4 @@ class ChatModelRD(msgspec.Struct, AlchemyStruct["ChatModelRD"], kw_only=True, ar
 
     @classmethod
     async def delete_all(cls, redis: Redis) -> int:
-        keys = await redis.keys(f"{cls.__name__}:*")
-        return await redis.delete(*keys)
+        return await delete_by_pattern(redis, cls.key("*"))

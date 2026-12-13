@@ -1,4 +1,4 @@
-from .chat_model import ChatModelRD
-from .chat_settings_model import ChatSettingsModelRD
+from .chat_model import ChatRD
+from .chat_settings_model import ChatSettingsRD
 
-__all__ = ("ChatModelRD", "ChatSettingsModelRD")
+__all__ = ("ChatRD", "ChatSettingsRD")

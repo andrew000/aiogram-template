@@ -17,6 +17,8 @@ from aiogram.types import (
 from redis.asyncio.client import Redis
 from redis.typing import ExpiryT
 
+from storages.redis.utils.scan_delete import delete_by_pattern
+
 TG_MIN_DATETIME: Final[datetime] = datetime(1970, 1, 1, tzinfo=UTC)
 ENCODER: Final[msgspec.msgpack.Encoder] = msgspec.msgpack.Encoder()
 
@@ -66,12 +68,15 @@ class RDChatMemberModel(msgspec.Struct, kw_only=True, array_like=True):
 
     @classmethod
     async def get_all(cls, redis: Redis, chat_id: int) -> list[Self]:
-        keys = await redis.keys(cls.key(chat_id, "*"))
-        if keys:
-            return [
-                msgspec.msgpack.decode(cast(bytes, await redis.get(key)), type=cls) for key in keys
-            ]
-        return []
+        keys = [key async for key in redis.scan_iter(match=cls.key(chat_id, "*"), count=1000)]
+        if not keys:
+            return []
+        # One round trip; a key may expire between SCAN and MGET
+        return [
+            msgspec.msgpack.decode(cast(bytes, value), type=cls)
+            for value in await redis.mget(keys)
+            if value is not None
+        ]
 
     async def save(self, redis: Redis, ttl: ExpiryT | None = None) -> Self:
         if self.until_date and ttl is None:
@@ -84,7 +89,12 @@ class RDChatMemberModel(msgspec.Struct, kw_only=True, array_like=True):
         elif ttl is None:
             ttl = timedelta(minutes=45 + randbelow(75 - 45 + 1))
 
-        await redis.setex(self.key(self.chat_id, self.user_id), ttl, ENCODER.encode(self))
+        # `until_date` already in the past: SETEX refuses a non-positive TTL
+        if isinstance(ttl, timedelta) and ttl <= timedelta(0):
+            await self.delete(redis, self.chat_id, self.user_id)
+            return self
+
+        await redis.set(self.key(self.chat_id, self.user_id), ENCODER.encode(self), ex=ttl)
         return self
 
     @classmethod
@@ -93,10 +103,7 @@ class RDChatMemberModel(msgspec.Struct, kw_only=True, array_like=True):
 
     @classmethod
     async def delete_for_chat(cls, redis: Redis, chat_id: int) -> int:
-        keys = await redis.keys(cls.key(chat_id, "*"))
-        if keys:
-            return await redis.delete(*keys)
-        return 0
+        return await delete_by_pattern(redis, cls.key(chat_id, "*"))
 
     @classmethod
     def resolve(

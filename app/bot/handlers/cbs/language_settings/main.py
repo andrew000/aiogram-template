@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from aiogram.types import CallbackQuery
     from redis.asyncio import Redis
 
-    from services import UserProfileService
+    from storages.uow import UnitOfWorkFactory
     from stub import I18nContext
 
 router = Router()
@@ -44,11 +44,11 @@ async def language_selected_cb(
     cb: CallbackQuery,
     callback_data: SelectLanguageCB,
     i18n: I18nContext,
-    user_profile_service: UserProfileService,
+    uow_factory: UnitOfWorkFactory,
 ) -> None:
-    await user_profile_service.set_language(
-        user_id=cb.from_user.id, language_code=callback_data.language.value
-    )
+    async with uow_factory() as uow:
+        await uow.users.set_language(cb.from_user.id, callback_data.language.value)
+
     await i18n.set_locale(callback_data.language.value)
 
     await cb.message.edit_text(

@@ -30,9 +30,10 @@ import handlers
 from middlewares.check_chat_middleware import CheckChatMiddleware
 from middlewares.check_user_middleware import CheckUserMiddleware
 from middlewares.throttling_middleware import ThrottlingMiddleware
-from services import ChatProfileService, UserProfileService
 from settings import Settings
 from storages.psql.base import close_db_pool, create_db_pool
+from storages.uow import UnitOfWorkFactory
+from utils.dispatcher_workflow_data import DispatcherWorkflowData
 from utils.fsm_manager import FSMManager
 
 if TYPE_CHECKING:
@@ -53,16 +54,12 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
             secret_token=settings.webhook_secret_token.get_secret_value(),
         )
 
-    engine, db_pool = await create_db_pool(settings)
+    workflow_data = cast(DispatcherWorkflowData, dispatcher.workflow_data)
 
-    dispatcher.workflow_data.update(
-        {
-            "db_pool": db_pool,
-            "db_pool_closer": partial(close_db_pool, engine),
-            "chat_profile_service": ChatProfileService(db_pool, redis),
-            "user_profile_service": UserProfileService(db_pool, redis),
-        },
-    )
+    engine, db_pool = create_db_pool(settings)
+    workflow_data["db_pool"] = db_pool
+    workflow_data["db_pool_closer"] = partial(close_db_pool, engine)
+    workflow_data["uow_factory"] = UnitOfWorkFactory(db_pool=db_pool, redis=redis)
 
     dispatcher.message.middleware(ThrottlingMiddleware(redis))
     dispatcher.callback_query.middleware(ThrottlingMiddleware(redis))
@@ -81,7 +78,7 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
 
 
 async def shutdown(dispatcher: Dispatcher) -> None:
-    await dispatcher["db_pool_closer"]()
+    await cast(DispatcherWorkflowData, dispatcher.workflow_data)["db_pool_closer"]()
     logger.info("Bot stopped")
 
 
@@ -131,7 +128,7 @@ async def main() -> None:
         ).register(app, "/webhook")
         setup_application(app, dp, bot=bot)
 
-        await web._run_app(app, host="0.0.0.0", port=8080)  # noqa: S104, SLF001
+        await web._run_app(app, host="0.0.0.0", port=8080)  # ruff: ignore[hardcoded-bind-all-interfaces, private-member-access]
 
     else:
         await dp.start_polling(bot, allowed_updates=dp.resolve_used_update_types())

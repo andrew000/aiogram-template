@@ -10,7 +10,9 @@ repos:
       - id: "end-of-file-fixer"
       - id: "mixed-line-ending"
         args: [ "--fix", "crlf" ]
-        types:
+        # Postgres init scripts are mounted from the working copy and must stay LF
+        exclude: '^psql/db-init-scripts/'
+        types_or:
           - python
           - yaml
           - toml
@@ -21,7 +23,7 @@ repos:
       - id: "check-json"
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.20
+    rev: v0.17.7
     hooks:
       - id: ruff-check
         files: "app"
@@ -30,7 +32,7 @@ repos:
         files: "app"
 
   - repo: https://github.com/pycqa/isort
-    rev: 8.0.1
+    rev: 9.0.2
     hooks:
       - id: isort
         name: isort (python)

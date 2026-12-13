@@ -3,13 +3,13 @@ name = "migrations"
 version = "0.0.1"
 dependencies = [
     "aiogram-i18n==1.5",
-    "alembic-postgresql-enum==1.10.0",
-    "alembic==1.18.5",
-    "asyncpg==0.31.0",
-    "msgspec==0.21.1",
-    "pydantic-settings>=2.14,<2.15",
-    "redis[hiredis]==8.0.1",
-    "sqlalchemy>=2.0,<2.1",
+    "alembic-postgresql-enum==1.11.1",
+    "alembic==1.20.1",
+    "asyncpg==0.32.0",
+    "msgspec==0.23.0",
+    "pydantic-settings==2.16.4",
+    "redis[hiredis]==8.2.0",
+    "sqlalchemy[asyncio]==2.1.10",
 ]
 
 [tool.uv]

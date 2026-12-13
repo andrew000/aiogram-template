@@ -103,8 +103,8 @@ stub:
     uv run ruff format {{ app-dir }}/{{ bot-dir }}/stub.pyi
     uv run isort {{ app-dir }}/{{ bot-dir }}/stub.pyi
 
-untranslated:
-    uv run ftl untranslated
+ftl-check:
+    uv run ftl check
 
 lint:
     echo "Running ruff..."

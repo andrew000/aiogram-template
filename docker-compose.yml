@@ -44,7 +44,7 @@ services:
     restart: always
 
   database:
-    image: postgres:18.4
+    image: postgres:19.0
 
     environment:
       POSTGRES_USER: $PSQL_USER
@@ -61,13 +61,13 @@ services:
       - "127.0.0.1:$PSQL_EXTERNAL_PORT:5432"
 
     volumes:
-      - ./psql/data/18:/var/lib/postgresql/18/docker
+      - ./psql/data/19:/var/lib/postgresql/19/docker
       - ./psql/db-init-scripts:/docker-entrypoint-initdb.d:ro
 
     restart: always
 
   redis:
-    image: redis:8.8.0
+    image: redis:8.12.2
 
     command:
       - --port 6379
@@ -96,7 +96,7 @@ services:
     entrypoint: [ "redis-server" ]
 
   caddy:
-    image: caddy:2.11.4
+    image: caddy:2.11.9
 
     networks:
       - aiogram
