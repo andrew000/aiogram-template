@@ -73,11 +73,12 @@ With `DEV=True` the bot connects to PostgreSQL and Redis on `localhost`, so it r
 while the databases run in Docker. Migrations still run in their container.
 
 ```shell
-just up-db
-just upgrade-revision head
-cd app/bot
-uv run --env-file ../../.env python main.py
+just dev
 ```
+
+`just dev` starts the databases, applies migrations and runs the bot on the host. `just up`
+refuses to start with `DEV=True` (the bot in Docker could not reach `localhost`), and `just dev`
+refuses with `DEV=False`.
 
 In development mode the bot also logs every SQL query.
 

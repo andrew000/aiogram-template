@@ -1,8 +1,17 @@
 set shell := ["bash", "-c"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
+set dotenv-load := true
+# The guards below fail only in the recipes that use them
+set lazy := true
 
 app-dir := "app"
 bot-dir := "bot"
+
+# `DEV` from .env, parsed like pydantic does. In development mode the bot connects to localhost,
+# so it runs on the host (`just dev`), not in Docker (`just up`)
+dev-mode := if lowercase(env("DEV", "false")) =~ '^(1|true|yes|on)$' { "true" } else { "false" }
+docker-bot-guard := if dev-mode == "true" { error("DEV=True in .env: the bot connects to localhost and can't run in Docker. Use `just dev`, or set DEV=False") } else { "" }
+host-bot-guard := if dev-mode == "true" { "" } else { error("DEV=False in .env: the bot connects to PSQL_HOST/REDIS_HOST, which only resolve inside Docker. Use `just up`, or set DEV=True") }
 
 # Deploy order: `migrations` runs `alembic upgrade head` once the database is healthy, then the
 # bot is (re)created. A failed migration stops the recipe before the bot is touched: `up`
@@ -10,6 +19,7 @@ bot-dir := "bot"
 # `depends_on` in docker-compose.yml alone would leave no bot running.
 [windows]
 up:
+    {{ docker-bot-guard }}
     docker compose \
       --env-file .env \
       --file docker-compose.yml \
@@ -30,6 +40,7 @@ up:
 # Migrations run before the bot: see the comment above the Windows `up`.
 [unix]
 up:
+    {{ docker-bot-guard }}
     docker compose \
       --env-file .env \
       --file docker-compose.yml \
@@ -53,6 +64,16 @@ up:
       -d \
       --timeout 60 \
       bot
+
+# Development mode: databases and migrations in Docker, the bot on the host
+[working-directory("app/bot")]
+dev: _require-dev-mode up-db (upgrade-revision "head")
+    uv run --env-file ../../.env python main.py
+
+# Fails before `dev` starts anything in Docker
+[private]
+_require-dev-mode:
+    {{ host-bot-guard }}
 
 [windows]
 up-db:
