@@ -28,6 +28,7 @@ from middlewares.check_ban_middleware import CheckBanMiddleware
 from middlewares.check_chat_middleware import CheckChatMiddleware
 from middlewares.check_user_middleware import CheckUserMiddleware
 from middlewares.inaccessible_message_middleware import InaccessibleMessageMiddleware
+from middlewares.log_context_middleware import LogContextMiddleware
 from middlewares.plain_answer_middleware import PlainAnswerMiddleware
 from middlewares.throttling_middleware import ThrottlingMiddleware
 from settings import Settings
@@ -37,10 +38,10 @@ from utils.command_hints import set_my_commands
 from utils.dispatcher_workflow_data import DispatcherWorkflowData
 from utils.fsm_manager import FSMManager
 from utils.ip_filter import ip_filter_middleware
+from utils.log_setup import setup_logging
+from utils.scrub import register_secrets
 
-logging.basicConfig(level=logging.INFO)
-
-logger = logging.getLogger()
+logger = logging.getLogger(__name__)
 
 
 async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: Redis) -> None:
@@ -66,6 +67,8 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
     dispatcher.message.middleware(CheckBanMiddleware())
     dispatcher.callback_query.middleware(CheckBanMiddleware())
 
+    # First outer middleware: lines of the check middlewares carry the update context too
+    dispatcher.update.outer_middleware(LogContextMiddleware())
     dispatcher.update.outer_middleware(CheckChatMiddleware())
     dispatcher.update.outer_middleware(CheckUserMiddleware())
     # Outer: filters run before inner middlewares. Runs after the update-level i18n middleware
@@ -90,6 +93,14 @@ async def shutdown(dispatcher: Dispatcher) -> None:
 
 async def main() -> None:
     settings = Settings()
+    setup_logging(dev=settings.dev)
+    # Exception messages may hold the API URL with the token, or a DSN with a password
+    register_secrets(
+        settings.bot_token.get_secret_value(),
+        settings.webhook_secret_token.get_secret_value(),
+        settings.psql.password.get_secret_value(),
+        settings.redis.password.get_secret_value(),
+    )
 
     # TelegramLocalBotAPIServer
     # api = TelegramAPIServer.from_base("http://telegram-bot-api:8081")

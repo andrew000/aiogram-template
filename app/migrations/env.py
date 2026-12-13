@@ -40,7 +40,9 @@ def do_run_migrations(connection: Connection) -> None:
 async def run_async_migrations(settings: Settings) -> None:
     alembic_postgresql_enum.set_configuration(alembic_postgresql_enum.Config())
 
-    engine, _async_session_maker = create_db_pool(settings)
+    # Alembic runs in the `migrations` container: `PSQL_HOST` even when `DEV` points the bot
+    # to localhost
+    engine, _async_session_maker = create_db_pool(settings, is_migration=True)
 
     async with engine.connect() as connection:
         await connection.run_sync(do_run_migrations)

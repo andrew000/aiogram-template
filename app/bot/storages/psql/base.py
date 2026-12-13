@@ -34,7 +34,8 @@ def create_db_pool(
 ) -> tuple[AsyncEngine, async_sessionmaker[AsyncSession]]:
     engine: AsyncEngine = create_async_engine(
         settings.psql_dsn(is_migration=is_migration),
-        echo=settings.dev,
+        # No `echo`: it adds SQLAlchemy's own handler, which prints every query twice and
+        # bypasses the scrubbing formatter. `setup_logging(dev=True)` shows queries instead
         pool_size=DB_POOL_SIZE,
         max_overflow=DB_POOL_MAX_OVERFLOW,
         # A pooled connection dies with a Postgres restart (deploy, container recreate) and

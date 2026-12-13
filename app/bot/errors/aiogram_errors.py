@@ -23,6 +23,7 @@ from errors.errors_classification import (
     RequestTimeoutError,
     resolve_exception,
 )
+from utils.log_context import log_context, update_log_context
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -109,17 +110,14 @@ def _log_telegram_error(exception: TelegramAPIError) -> None:
 
 @router.errors()
 async def errors_handler(event: ErrorEvent) -> None:
-    match event.exception:
-        case TelegramAPIError():
-            _log_telegram_error(event.exception)
+    # `ErrorsMiddleware` runs outside `LogContextMiddleware`, so the context is bound here
+    with log_context(update_log_context(event.update)):
+        match event.exception:
+            case TelegramAPIError():
+                _log_telegram_error(event.exception)
 
-        case ClientConnectorError():
-            logger.info("Client connector error: %s", event.exception)
+            case ClientConnectorError():
+                logger.info("Client connector error: %s", event.exception)
 
-        case _:
-            logger.error(
-                "Unhandled exception in update %s: %s",
-                event.update.update_id,
-                event.exception,
-                exc_info=event.exception,
-            )
+            case _:
+                logger.error("Unhandled exception: %s", event.exception, exc_info=event.exception)
