@@ -2,6 +2,7 @@ from typing import TypedDict
 lazy from collections.abc import Awaitable, Callable
 
 lazy from aiogram.types import Chat, User
+lazy from aiohttp.web import AppRunner
 lazy from redis.asyncio import Redis
 lazy from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -23,6 +24,7 @@ class DispatcherWorkflowData(TypedDict, total=False):
     db_pool: async_sessionmaker[AsyncSession]
     db_pool_closer: Callable[[], Awaitable[None]]
     developer_id: int
+    health_runner: AppRunner
     redis: Redis
     settings: Settings
     uow_factory: UnitOfWorkFactory

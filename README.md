@@ -176,6 +176,29 @@ just upgrade-revision head
 just test-integration
 ```
 
+To test a handler, call it directly with the fakes from `tests/helpers.py`: no dispatcher, no
+Telegram. Examples are in `tests/test_handlers.py`, and in
+`tests/integration/test_language_settings.py` for a handler that writes to the database.
+
+```python
+msg = make_message(text="/start")
+await start_cmd(msg, make_i18n(), make_redis())
+msg.answer.assert_awaited_once()
+```
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push to `master` and on pull requests:
+
+* ruff, mypy, `ftl check` and unit tests, without `.env`;
+* the dev stack from `.env.example`: both Docker images, migrations and integration tests.
+
+### Health check
+
+The bot answers `GET http://127.0.0.1:8081/health` inside its container: 200 if PostgreSQL and
+Redis respond, 503 otherwise. Docker uses it for the container's health status
+(`docker compose ps`). The port is not published.
+
 ### Migrations
 
 Migration files are located in the `app/migrations` directory.
@@ -273,7 +296,7 @@ By default, Caddy is disabled in the `docker-compose.yml` file. To enable Caddy,
 ### Webhooks
 
 Bot may use webhooks. To enable webhooks, set `WEBHOOKS` environment variable to `True` in the
-`.env` file. Also, set
-`WEBHOOK_URL` and `WEBHOOK_SECRET_TOKEN` environment variables.
+`.env` file. Also, set `WEBHOOK_URL` and `WEBHOOK_SECRET_TOKEN` environment variables: they are
+required only in webhook mode and may stay empty for polling.
 
 Don't forget to uncomment the `caddy` service in the `docker-compose.yml` file.

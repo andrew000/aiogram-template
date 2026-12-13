@@ -12,13 +12,11 @@ from sqlalchemy import delete, text
 lazy from redis.asyncio import Redis
 lazy from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from settings import Settings
 from storages.psql import ChatModel, ChatSettingsModel, UserModel, close_db_pool, create_db_pool
 from storages.redis.chat import ChatRD, ChatSettingsRD
 from storages.redis.user import UserRD, UserSettingsRD
 from storages.uow import UnitOfWorkFactory
-
-# Lazy: `Settings` reads the environment on import, unit tests run without `.env`
-lazy from settings import Settings
 
 
 @dataclass(slots=True)

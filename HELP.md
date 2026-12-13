@@ -215,7 +215,8 @@ It's a good library, but I prefer to use my own code 🤷‍♂️
       development mode.
     - `WEBHOOKS`: Set to `True` if using webhooks, otherwise False.
     - `TEST_SERVER`: Set to `True` to use the Telegram test server.
-    - `WEBHOOK_URL` and `WEBHOOK_SECRET_TOKEN`: Required if webhooks are enabled.
+    - `WEBHOOK_URL` and `WEBHOOK_SECRET_TOKEN`: Required if webhooks are enabled; leave them
+      empty for polling. The bot refuses to start with `WEBHOOKS=True` and either one missing.
 5. Save the file. Avoid committing `.env` to version control - add it to `.gitignore` if not
    already.
 

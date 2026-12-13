@@ -23,6 +23,14 @@ services:
 
     restart: always
 
+    # `utils/health.py`: Postgres and Redis answer the bot. The image has no curl
+    healthcheck:
+      test: [ "CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=10)" ]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
     entrypoint: [ ".venv/bin/python", "main.py" ]
 
   migrations:

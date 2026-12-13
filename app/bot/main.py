@@ -37,6 +37,7 @@ from storages.uow import UnitOfWorkFactory
 from utils.command_hints import set_my_commands
 from utils.dispatcher_workflow_data import DispatcherWorkflowData
 from utils.fsm_manager import FSMManager
+from utils.health import start_health_server
 from utils.ip_filter import ip_filter_middleware
 from utils.log_setup import setup_logging
 from utils.scrub import register_secrets
@@ -47,11 +48,11 @@ logger = logging.getLogger(__name__)
 async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: Redis) -> None:
     await bot.delete_webhook(drop_pending_updates=True)
 
-    if settings.webhooks:
+    if (webhook := settings.webhook) is not None:
         await bot.set_webhook(
-            url=settings.webhook_url.get_secret_value(),
+            url=webhook.url,
             allowed_updates=dispatcher.resolve_used_update_types(),
-            secret_token=settings.webhook_secret_token.get_secret_value(),
+            secret_token=webhook.secret_token,
         )
 
     workflow_data = cast(DispatcherWorkflowData, dispatcher.workflow_data)
@@ -83,11 +84,16 @@ async def startup(dispatcher: Dispatcher, bot: Bot, settings: Settings, redis: R
 
     await set_my_commands(bot=bot, i18n_middleware=i18n_middleware)
 
+    # Last: the container turns healthy only once startup is done
+    workflow_data["health_runner"] = await start_health_server(redis=redis, db_pool=db_pool)
+
     logger.info("Bot started")
 
 
 async def shutdown(dispatcher: Dispatcher) -> None:
-    await cast(DispatcherWorkflowData, dispatcher.workflow_data)["db_pool_closer"]()
+    workflow_data = cast(DispatcherWorkflowData, dispatcher.workflow_data)
+    await workflow_data["health_runner"].cleanup()
+    await workflow_data["db_pool_closer"]()
     logger.info("Bot stopped")
 
 
@@ -95,11 +101,12 @@ async def main() -> None:
     settings = Settings()
     setup_logging(dev=settings.dev)
     # Exception messages may hold the API URL with the token, or a DSN with a password
+    webhook = settings.webhook
     register_secrets(
         settings.bot_token.get_secret_value(),
-        settings.webhook_secret_token.get_secret_value(),
         settings.psql.password.get_secret_value(),
         settings.redis.password.get_secret_value(),
+        *([webhook.secret_token] if webhook is not None else []),
     )
 
     # TelegramLocalBotAPIServer
@@ -132,7 +139,7 @@ async def main() -> None:
     dp.startup.register(startup)
     dp.shutdown.register(shutdown)
 
-    if settings.webhooks:
+    if webhook is not None:
         app = web.Application(
             middlewares=[
                 cast(Middleware, ip_filter_middleware(IPFilter(DEFAULT_TELEGRAM_NETWORKS)))
@@ -142,7 +149,7 @@ async def main() -> None:
         SimpleRequestHandler(
             dispatcher=dp,
             bot=bot,
-            secret_token=settings.webhook_secret_token.get_secret_value(),
+            secret_token=webhook.secret_token,
         ).register(app, "/webhook")
         setup_application(app, dp, bot=bot)
 

@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.15"
+  JUST_VERSION: "1.59.0"
+
+jobs:
+  checks:
+    name: Lint, types, unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      # No `.env`: unit tests must not depend on it. No `--locked`: `uv.lock` is not committed,
+      # versions are pinned in pyproject.toml
+      - run: uv sync
+      - run: uv run ruff check app tests
+      - run: uv run ruff format --check app tests
+      - run: uv run mypy --explicit-package-bases app/bot tests
+      - run: uv run ftl check
+      - run: uv run pytest
+
+  integration:
+    name: Docker images, migrations, integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - uses: extractions/setup-just@v4
+        with:
+          just-version: ${{ env.JUST_VERSION }}
+
+      # The dev stack of the README: databases in Docker, tests on the runner (`DEV=True`)
+      - run: cp .env.example .env
+      - run: uv sync
+      - run: just up-db
+      # Builds the bot and migrations images, then applies migrations in their container
+      - run: just upgrade-revision head
+      - run: just test-integration
+
+      - if: failure()
+        run: docker compose --env-file .env --file docker-compose.yml logs --no-color
+
+      - if: always()
+        run: just down

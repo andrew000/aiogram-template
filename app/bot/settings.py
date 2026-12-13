@@ -1,6 +1,7 @@
 import urllib.parse
+from typing import NamedTuple, Self
 
-from pydantic import SecretStr  # ruff: ignore[typing-only-third-party-import]
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis.asyncio import Redis
 from sqlalchemy import URL
@@ -26,6 +27,11 @@ class RedisSettings(BaseSettings):
     db: int
 
 
+class WebhookConfig(NamedTuple):
+    url: str
+    secret_token: str
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict()
 
@@ -34,11 +40,37 @@ class Settings(BaseSettings):
     developer_id: int
     webhooks: bool = False
     bot_token: SecretStr
-    webhook_url: SecretStr
-    webhook_secret_token: SecretStr
+    # Required only with `WEBHOOKS=True`
+    webhook_url: SecretStr | None = None
+    webhook_secret_token: SecretStr | None = None
 
-    psql: PostgresSettings = PostgresSettings()
-    redis: RedisSettings = RedisSettings()
+    # Factories, not instances: reading the environment at import would break importing this
+    # module without `.env` (unit tests, tools)
+    psql: PostgresSettings = Field(default_factory=PostgresSettings)
+    redis: RedisSettings = Field(default_factory=RedisSettings)
+
+    @field_validator("webhook_url", "webhook_secret_token", mode="before")
+    @classmethod
+    def _empty_is_missing(cls, value: object) -> object:
+        # `WEBHOOK_URL=` in .env is an empty string, not an absent variable
+        return None if isinstance(value, str) and not value else value
+
+    @model_validator(mode="after")
+    def _webhook_is_configured(self) -> Self:
+        if self.webhooks and (self.webhook_url is None or self.webhook_secret_token is None):
+            msg = "WEBHOOK_URL and WEBHOOK_SECRET_TOKEN are required with WEBHOOKS=True"
+            raise ValueError(msg)
+        return self
+
+    @property
+    def webhook(self) -> WebhookConfig | None:
+        """URL and secret token in webhook mode, `None` in polling mode."""
+        if not self.webhooks or self.webhook_url is None or self.webhook_secret_token is None:
+            return None
+        return WebhookConfig(
+            url=self.webhook_url.get_secret_value(),
+            secret_token=self.webhook_secret_token.get_secret_value(),
+        )
 
     def psql_dsn(self, is_migration: bool = False) -> URL:
         return URL.create(
