@@ -34,14 +34,14 @@ def test_markup_is_removed(text: str, expected: str) -> None:
 
 async def test_alert_is_sent_without_markup() -> None:
     method = AnswerCallbackQuery(callback_query_id="1", text="<b>Outdated</b>", show_alert=True)
-    assert (await _send(method)).text == "Outdated"  # type: ignore[attr-defined]
+    assert (await _send(method)).text == "Outdated"
 
 
 async def test_payment_error_is_sent_without_markup() -> None:
     method = AnswerPreCheckoutQuery(pre_checkout_query_id="1", ok=False, error_message="<b>No</b>")
-    assert (await _send(method)).error_message == "No"  # type: ignore[attr-defined]
+    assert (await _send(method)).error_message == "No"
 
 
 async def test_messages_keep_markup() -> None:
     method = SendMessage(chat_id=1, text="<b>Bold</b>")
-    assert (await _send(method)).text == "<b>Bold</b>"  # type: ignore[attr-defined]
+    assert (await _send(method)).text == "<b>Bold</b>"

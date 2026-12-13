@@ -9,18 +9,20 @@
 
 #### Update Dependencies
 
-First, run `just outdated` to check for outdated dependencies. Then, edit `pyproject.toml` file and
-run the
-following command to update dependencies:
+First, run `just outdated` to check for outdated dependencies. Then, edit the pinned versions in
+`pyproject.toml` (`[project.dependencies]` and `[dependency-groups]`) and run `just sync`: it
+upgrades `uv.lock` and installs everything.
 
 ```shell
 just outdated
 
 # Edit pyproject.toml
 
-uv lock --upgrade
 just sync
 ```
+
+Keep `ruff` in `pyproject.toml` and `rev` of the ruff hook in `.pre-commit-config.yaml` on the
+same version.
 
 #### Check Dependencies Updates
 
@@ -44,6 +46,29 @@ just mypy
 
 ```shell
 just format
+```
+
+#### Tests
+
+```shell
+# Unit tests
+just test
+
+# Unit and integration tests, against PostgreSQL and Redis of the dev stack
+just test-integration
+```
+
+#### Locales
+
+```shell
+# Extract FTL keys from the code
+just extract-locales
+
+# Regenerate app/bot/stub.pyi (type hints for i18n keys)
+just stub
+
+# Check translations: missing keys, untranslated strings, wrong variables
+just ftl-check
 ```
 
 </details>
@@ -154,9 +179,10 @@ directory Unmark as Sources Root. This will fix the problem.
 ***
 
 <details>
-    <summary>❓ Why You use __import__?</summary>
+    <summary>❓ Why `lazy from ... import ...`?</summary>
 
-My inclinations make me do this to avoid some attack vector invented by my "paranoia"
+Python 3.15 lazy imports (PEP 810) replace `if TYPE_CHECKING:` blocks: a module imported only for
+type hints is loaded on first use, if ever. Ruff keeps them sorted together with the other imports.
 </details>
 
 ***
@@ -174,16 +200,21 @@ It's a good library, but I prefer to use my own code 🤷‍♂️
 
 1. After cloning the repository, navigate to the project root.
 2. Copy the example file based on your development environment:
-    - For local: `cp env.example .env`
+    - For local: `cp .env.example .env`
 
 3. Open the new `.env` file in a text editor.
 4. Fill in the required variables:
-    - `DEV`: Set to `True` for development environment, `False` for production. (If set to True -
-      all connections will be to `localhost`)
+    - `DEV`: Set to `True` for development environment, `False` for production. If set to `True`,
+      the bot connects to `localhost` and should run on your machine, not in Docker (migrations
+      still use `PSQL_HOST`).
+    - `DEVELOPER_ID`: Your Telegram user id.
     - `BOT_TOKEN`: Your Telegram bot token from BotFather.
-    - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`: PostgreSQL credentials.
-    - `REDIS_PASSWORD`: Redis password (if using authentication).
+    - `PSQL_USER`, `PSQL_PASSWORD`, `PSQL_DB`, `PSQL_HOST`, `PSQL_PORT`: PostgreSQL credentials.
+    - `REDIS_USER`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_HOST`, `REDIS_PORT`: Redis credentials.
+    - `PSQL_EXTERNAL_PORT`, `REDIS_EXTERNAL_PORT`: Ports published on `127.0.0.1` for
+      development mode.
     - `WEBHOOKS`: Set to `True` if using webhooks, otherwise False.
+    - `TEST_SERVER`: Set to `True` to use the Telegram test server.
     - `WEBHOOK_URL` and `WEBHOOK_SECRET_TOKEN`: Required if webhooks are enabled.
 5. Save the file. Avoid committing `.env` to version control - add it to `.gitignore` if not
    already.

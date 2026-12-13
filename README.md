@@ -6,14 +6,15 @@ This is a template for creating Telegram bots using the aiogram library.
 
 ### Template uses:
 
+* Python 3.15
 * aiogram 3
-* SQLAlchemy + Alembic
-* PostgreSQL
-* Redis
+* SQLAlchemy 2.1 + Alembic
+* PostgreSQL 19
+* Redis 8
 * Caddy Server
 * Docker
 * i18n (Project Fluent)
-* uv
+* uv, ruff, mypy, pytest
 
 ***
 
@@ -35,14 +36,15 @@ cd aiogram-template
 # Create virtual environment using UV
 uv venv --python=3.15
 
-# Install dependencies
-just sync
+# Install dependencies (all groups: dev, lint, test)
+uv sync
 ```
+
+`just sync` does the same, but upgrades `uv.lock` to the latest allowed versions first.
 
 ### Step 3: Create `.env` file
 
-Create a `.env` file in the root of the project and fill it with the necessary data. Set `DEV=True`
-for development mode.
+Create a `.env` file in the root of the project and fill it with the necessary data.
 
 ```shell
 cp .env.example .env
@@ -54,21 +56,30 @@ cp .env.example .env
 just up
 ```
 
-### Step 5: Run migrations
+`just up` builds the images, applies migrations and only then (re)creates the bot. A failed
+migration stops the command before the running bot is touched.
 
-Template already has initial migration. To apply it, run the following command:
-
-```shell
-just upgrade-revision head
-```
-
-### Step 6: Bot is ready and running
+### Step 5: Bot is ready and running
 
 Bot is ready to use. You can check the logs using the following command:
 
 ```shell
 docker compose logs -f
 ```
+
+### Development mode
+
+With `DEV=True` the bot connects to PostgreSQL and Redis on `localhost`, so it runs on your machine
+while the databases run in Docker. Migrations still run in their container.
+
+```shell
+just up-db
+just upgrade-revision head
+cd app/bot
+uv run --env-file ../../.env python main.py
+```
+
+In development mode the bot also logs every SQL query.
 
 ***
 
@@ -91,6 +102,10 @@ AIOGRAM-TEMPLATE
 │   │   ├───pyproject.toml (bot workspace configuration)
 │   │   ├───settings.py (bot settings)
 │   │   ├───storages (database storages)
+│   │   │   ├───psql (SQLAlchemy models)
+│   │   │   ├───redis (Redis cache models)
+│   │   │   ├───repositories (data access: users, chats)
+│   │   │   └───uow.py (unit of work)
 │   │   └───utils (utility functions)
 │   ├───migrations (alembic migrations)
 │   │   ├───alembic.ini (alembic configuration)
@@ -103,6 +118,7 @@ AIOGRAM-TEMPLATE
 │   └───db-init-script (database initialization script)
 ├───redis (Redis database)
 │   └───data (redis data)
+├───tests (pytest tests, integration tests in tests/integration)
 ├───pyproject.toml (project configuration)
 ├───docker-compose.yml (docker-compose configuration)
 ├───.env.example (example environment file)
@@ -111,12 +127,53 @@ AIOGRAM-TEMPLATE
 ```
 
 The bot is located in the `app/bot` directory. The bot is divided into modules, each of which is
-responsible for a
-specific functionality. `handlers` are responsible for processing events, `middlewares` for
-preprocessing events,
-`storages` for declaring models and working with the database, `locales` for localization, `filters`
-for own filters,
-`errors` for error handling.
+responsible for a specific functionality. `handlers` are responsible for processing events,
+`middlewares` for preprocessing events, `storages` for declaring models and working with the
+database, `locales` for localization, `filters` for own filters, `errors` for error handling.
+
+### Working with the database
+
+Handlers and middlewares get `uow_factory` and open a unit of work for each piece of work:
+
+```python
+async with uow_factory() as uow:
+    user, user_settings = await uow.users.get_or_create(event.from_user, event.chat)
+    await uow.users.set_language(user.id, "uk")
+```
+
+* One unit of work is one session and one transaction. It commits on exit and rolls back on an
+  exception.
+* Repositories (`uow.users`, `uow.chats`) never commit by themselves.
+* Redis cache is updated by `after_commit` hooks, so a rolled back transaction never leaves a stale
+  cache.
+* Call Telegram before or after the block, not inside: a slow request would hold the transaction
+  and its row locks.
+
+### Logging
+
+The bot logs to stdout through the standard `logging` module.
+
+* While an update is handled, every line carries its context:
+  `[update_id=1 event_type=message user_id=2 chat_id=3]`.
+* The bot token, webhook secret and database passwords are replaced with `<secret>` in every line,
+  tracebacks included.
+
+### Tests
+
+Unit tests need nothing but the dependencies:
+
+```shell
+just test
+```
+
+Integration tests run against PostgreSQL and Redis of the dev stack (`DEV=True`). The command
+starts the databases; apply migrations first. Each test uses its own ids and cleans up after
+itself.
+
+```shell
+just upgrade-revision head
+just test-integration
+```
 
 ### Migrations
 
@@ -169,8 +226,8 @@ just extract-locales
 ```
 
 After extracting FTL-keys, you can find new directories and files in the `app/bot/locales`
-directory. To add or remove
-locales for extraction, edit `Justfile`
+directory. To add or remove locales for extraction, edit `languages` in
+`[tool.ftl-extract.extract]` of `pyproject.toml`. `just ftl-check` checks the translations.
 
 I recommend to make a submodule from `app/bot/locales` directory. It will allow you to control
 locales versions and
@@ -193,8 +250,8 @@ command:
 just up
 ```
 
-Yes, little command to run large project. It will build and run the bot, PostgreSQL, Redis, and
-Caddy containers.
+Yes, little command to run large project. It will build the images, apply migrations and run the
+bot, PostgreSQL and Redis containers (and Caddy, if enabled).
 
 To gracefully stop the bot and remove containers, run the following command:
 

@@ -35,8 +35,8 @@ async def test_username_moves_to_the_new_owner(env: Env) -> None:
         await uow.users.get_or_create(new, None)
 
     async with env.db_pool() as session:
-        assert (await session.get(UserModel, old.id)).username is None  # type: ignore[union-attr]
-        assert (await session.get(UserModel, new.id)).username == username  # type: ignore[union-attr]
+        assert (await session.get(UserModel, old.id)).username is None
+        assert (await session.get(UserModel, new.id)).username == username
 
 
 async def test_rollback_keeps_cache(env: Env) -> None:
@@ -57,7 +57,7 @@ async def test_rollback_keeps_cache(env: Env) -> None:
     assert cached is not None
     assert cached.language_code == "en"
     async with env.uow_factory() as uow:
-        assert (await uow.users.get_settings(user.id)).language_code == "en"  # type: ignore[union-attr]
+        assert (await uow.users.get_settings(user.id)).language_code == "en"
 
 
 async def test_set_language_drops_cache(env: Env) -> None:
@@ -70,7 +70,7 @@ async def test_set_language_drops_cache(env: Env) -> None:
 
     assert await UserSettingsRD.get(env.redis, user.id) is None
     async with env.uow_factory() as uow:
-        assert (await uow.users.get_settings(user.id)).language_code == "uk"  # type: ignore[union-attr]
+        assert (await uow.users.get_settings(user.id)).language_code == "uk"
 
 
 async def test_set_pm_active(env: Env) -> None:
@@ -98,4 +98,4 @@ async def test_set_banned(env: Env) -> None:
         assert await uow.users.set_banned(env.new_user_id(), is_banned=True) is False
 
     async with env.uow_factory() as uow:
-        assert (await uow.users.get_settings(user.id)).is_banned is True  # type: ignore[union-attr]
+        assert (await uow.users.get_settings(user.id)).is_banned is True

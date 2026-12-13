@@ -142,7 +142,7 @@ mypy:
     --explicit-package-bases \
     --num-workers 8 \
     --native-parser \
-    {{ app-dir }}/{{ bot-dir }}
+    {{ app-dir }}/{{ bot-dir }} tests
 
 outdated:
     uv tree --universal --outdated --depth 2

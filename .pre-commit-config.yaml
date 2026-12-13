@@ -4,6 +4,8 @@ repos:
     rev: v6.0.0
     hooks:
       - id: "trailing-whitespace"
+        # Indented blank lines inside multiline FTL messages are written by `ftl extract`
+        exclude: '^app/bot/locales/'
       - id: "check-case-conflict"
       - id: "check-merge-conflict"
       - id: "debug-statements"
